@@ -1,4 +1,4 @@
-import { DEMO_MODE } from './config.js';
+import { DEMO_MODE, ingresoVigente } from './config.js?v=20261202a';
 import { findCategory, findSubcategory } from './taxonomy.js';
 import { demoNovedades, demoOfertas, demoUsados } from './demo-data.js';
 import { supabaseConfigured, fetchProductos, fetchCotizacion } from './supabase-client.js?v=20261118a';
@@ -205,7 +205,8 @@ function normalizeProduct(raw, index) {
     availability,
     published: product.published !== false && Boolean(category),
     regulated: product.regulated ?? Boolean(subcategory?.regulated ?? category?.regulated),
-    isNew: Boolean(product.isNew && dateAdded),
+    // NUEVO solo durante NEW_BADGE_DAYS desde la fecha de ingreso (los de ejemplo, siempre).
+    isNew: Boolean(product.isNew && dateAdded && (product.demoPrice || DEMO_MODE || ingresoVigente(dateAdded))),
     dateAdded,
     offer: product.offer?.active && hasPrice ? { active: true, previousPrice, previousPriceUsd, demo: Boolean(product.offer.demo) } : null,
     photo: product.photo || PLACEHOLDER,

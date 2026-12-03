@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b0c0c">
   <title>Panel · Armería Parabellum</title>
   <link rel="icon" href="assets/iconos/favicon-armeria.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="admin.css?v=20261118a">
+  <link rel="stylesheet" href="admin.css?v=20261202a">
 </head>
 <body>
   <header class="adm-top">
@@ -98,6 +98,8 @@
           <option value="sinprecio">Sin precio</option>
           <option value="ofertas">En oferta</option>
           <option value="usados">Usados</option>
+          <option value="sindesc">Sin descripción corta</option>
+          <option value="repetidos">Nombres repetidos</option>
         </select>
         <select id="brandFilter" aria-label="Marca"><option value="">Todas las marcas</option></select>
         <select id="caliberFilter" aria-label="Calibre"><option value="">Todos los calibres</option></select>
@@ -109,6 +111,7 @@
         </select>
       </div>
     </div>
+    <div class="revisar" id="revisar" hidden></div>
     <p class="muted" id="listCount"></p>
     <div class="adm-list" id="list"></div>
   </main>
@@ -329,7 +332,7 @@
           </select></label>
         </div>
         <label id="notesWrap" hidden>Observaciones del usado<textarea id="f_notes" rows="3" maxlength="1000" placeholder="Uso, marcas, accesorios incluidos…"></textarea></label>
-        <label class="check"><input type="checkbox" id="f_new"> Mostrar en “Últimos ingresos”</label>
+        <label class="check"><input type="checkbox" id="f_new"> Mostrar como NUEVO y en “Últimos ingresos” <small class="muted">(15 días desde que se tilda; después se quita solo)</small></label>
         <label class="check"><input type="checkbox" id="f_published" checked> Publicado (visible en el sitio)</label>
       </section>
 
@@ -383,6 +386,6 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <script type="module" src="admin.js?v=20261118a"></script>
+  <script type="module" src="admin.js?v=20261202a"></script>
 </body>
 </html>

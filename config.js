@@ -41,6 +41,18 @@ export const ONLINE_PAYMENT_ENABLED = false;
 export const META_PIXEL_ID = '1135913359152662';
 
 // Moneda en la que se publican los precios del catálogo.
+// Días que un producto se muestra como NUEVO / "Últimos ingresos" desde su fecha de
+// ingreso. Pasado ese plazo la etiqueta se quita sola (no hace falta tocar el panel).
+export const NEW_BADGE_DAYS = 15;
+
+/** true si la fecha de ingreso ('AAAA-MM-DD') está dentro del plazo de NUEVO. */
+export function ingresoVigente(dateAdded, hoy = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateAdded || '')) return false;
+  const hoyAr = hoy.toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' });
+  const dias = (Date.parse(hoyAr) - Date.parse(dateAdded)) / 86400000;
+  return dias >= 0 && dias < NEW_BADGE_DAYS;
+}
+
 export const CURRENCY = 'ARS';
 export const LOCALE = 'es-AR';
 

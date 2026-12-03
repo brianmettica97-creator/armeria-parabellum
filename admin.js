@@ -5,6 +5,7 @@
 import { getSupabase, supabaseConfigured } from './supabase-client.js?v=20261118a';
 import { sectors, findCategory, findSubcategory, brands, gunBrands, calibers, canonicalBrand, brandList } from './taxonomy.js?v=20261112a';
 import { COLUMNS, TEMPLATE_ROWS, analyze, decodeText, parseCsv, parseMoney } from './admin-planilla.js?v=20261118a';
+import { ingresoVigente } from './config.js?v=20261202a';
 import { initMejoras, initVideoEditor, videoLoad, videoPhotoChanged, videoValue, renderLabels, renderStats, precioTexto, monedaValue, monedaLoad, monedaActiva } from './admin-mejoras.js?v=20261118a';
 
 const BUCKET = 'productos';
@@ -148,6 +149,7 @@ function fillListFilters() {
 function renderList() {
   fillListFilters();
   updatePendingCount();
+  renderRevisar();
   const q = $('#search').value.trim().toLowerCase();
   const sector = $('#sectorFilter').value;
   const state = $('#stateFilter').value;
@@ -164,10 +166,14 @@ function renderList() {
     if (state === 'sinprecio' && row.price != null) return false;
     if (state === 'ofertas' && !row.offer_active) return false;
     if (state === 'usados' && row.condition !== 'usado') return false;
+    if (state === 'sindesc' && row.short_description) return false;
+    if (state === 'repetidos' && !repetidos.has(nombreClave(row.name))) return false;
     if (q && ![row.name, row.brand, row.code].some(v => String(v || '').toLowerCase().includes(q))) return false;
     return true;
   });
   if (sorters[sort]) rows.sort(sorters[sort]);
+  // Repetidos: uno al lado del otro para compararlos.
+  if (state === 'repetidos') rows.sort((a, b) => byText(a.name, b.name));
   $('#listCount').textContent = `${rows.length} de ${all.length} productos`;
   // Al ordenar por marca o calibre, el listado se agrupa con un título por grupo.
   const groupOf = { marca: row => row.brand?.trim() || 'Sin marca', calibre: row => row.caliber?.trim() || 'Sin calibre' }[sort];
@@ -182,7 +188,7 @@ function renderList() {
     const tags = [
       !row.published && '<span class="tag off">Oculto</span>',
       row.offer_active && '<span class="tag gold">Oferta</span>',
-      row.is_new && '<span class="tag gold">Ingreso</span>',
+      row.is_new && ingresoVigente(row.date_added) && '<span class="tag gold">Ingreso</span>',
       row.condition === 'usado' && '<span class="tag">Usado</span>',
       row.availability === 'agotado' && `<span class="tag off">${row.condition === 'usado' ? 'Vendido' : 'Agotado'}</span>`,
       !ownPhoto(row) && '<span class="tag">Foto de referencia</span>',
@@ -299,7 +305,8 @@ function openEditor(row, preset = null) {
   f('condition').value = base?.condition || 'nuevo';
   f('grade').value = row?.condition_grade || '';
   f('notes').value = row?.condition_notes || '';
-  f('new').checked = row ? Boolean(row.is_new) : true;
+  f('new').checked = row ? Boolean(row.is_new && ingresoVigente(row.date_added)) : true;
+  dupAvisado = '';
   f('published').checked = row ? row.published !== false : true;
   f('regulated').disabled = false;
   f('regulated').checked = Boolean(row?.regulated);
@@ -503,7 +510,8 @@ function collect() {
     condition_grade: used ? (f('grade').value || null) : null,
     condition_notes: used ? (f('notes').value.trim() || null) : null,
     is_new: isNew,
-    date_added: isNew ? (editing?.is_new && editing?.date_added ? editing.date_added : today()) : (editing?.date_added || null),
+    // Tildar "nuevo" en un producto con la etiqueta vencida lo marca de nuevo desde hoy (reingreso).
+    date_added: isNew ? (editing?.is_new && ingresoVigente(editing?.date_added) ? editing.date_added : today()) : (editing?.date_added || null),
     published: f('published').checked,
     photo: main || null,
     photos: extra.length ? extra : null,
@@ -516,6 +524,14 @@ $('#editForm').addEventListener('submit', async event => {
   if (pendingUploads) { setMsg(msg, 'Esperá a que terminen de subir las fotos.', 'err'); return; }
   let values;
   try { values = collect(); } catch (error) { setMsg(msg, error.message, 'err'); return; }
+  // Nombre que ya usa otro producto: se avisa una vez y se guarda si se insiste.
+  const clave = nombreClave(values.name);
+  const otro = all.find(row => row.id !== editing?.id && nombreClave(row.name) === clave);
+  if (otro && dupAvisado !== clave) {
+    dupAvisado = clave;
+    setMsg(msg, `Ya hay un producto llamado “${otro.name}”. Si es otro color o variante, agregalo al nombre (por ejemplo “${values.name} Negra”) así el cliente los distingue. Si es correcto, tocá Guardar de nuevo.`, 'err');
+    return;
+  }
   const next = event.submitter?.id === 'saveNextBtn' && !editing;
   $('#saveBtn').disabled = $('#saveNextBtn').disabled = true; setMsg(msg, 'Guardando…');
   const query = editing
@@ -962,3 +978,33 @@ $('#ordersTable').addEventListener('click', async event => {
   loadOrders();
 });
 
+// ─────────────────────────── Para revisar ───────────────────────────
+// Franja arriba del listado con lo que falta completar; cada botón filtra la lista.
+let dupAvisado = '';   // nombre ya advertido como repetido en este editor
+const nombreClave = name => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[“”"']/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+let repetidos = new Set();
+
+function renderRevisar() {
+  const cuenta = new Map();
+  all.forEach(row => { const k = nombreClave(row.name); cuenta.set(k, (cuenta.get(k) || 0) + 1); });
+  repetidos = new Set([...cuenta].filter(([, n]) => n > 1).map(([k]) => k));
+  const items = [
+    ['sinfoto', 'Sin foto propia', all.filter(row => !ownPhoto(row)).length],
+    ['sinprecio', 'Sin precio', all.filter(row => row.price == null).length],
+    ['sindesc', 'Sin descripción corta', all.filter(row => !row.short_description).length],
+    ['repetidos', 'Nombres repetidos', all.filter(row => repetidos.has(nombreClave(row.name))).length],
+  ].filter(([, , n]) => n > 0);
+  const box = $('#revisar');
+  box.hidden = !items.length;
+  const actual = $('#stateFilter').value;
+  box.innerHTML = items.length ? `<strong>Para revisar</strong>${items.map(([id, label, n]) =>
+    `<button type="button" class="${actual === id ? 'active' : ''}" data-revisar="${id}">${label} <b>${n}</b></button>`).join('')}` : '';
+}
+$('#revisar').addEventListener('click', event => {
+  const button = event.target.closest('[data-revisar]');
+  if (!button) return;
+  const id = button.dataset.revisar;
+  $('#stateFilter').value = $('#stateFilter').value === id ? '' : id;
+  renderList();
+  $('#listCount').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});

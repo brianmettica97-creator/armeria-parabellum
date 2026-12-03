@@ -1,5 +1,5 @@
 // Página de sector (Armería o Camping). El sector se toma de <body data-sector>.
-import { products, productsForSector, novedades, ofertas, usados, cotizacion } from './catalog.js?v=20261118a';
+import { products, productsForSector, novedades, ofertas, usados, cotizacion } from './catalog.js?v=20261202a';
 import { formatoPesos, fechaCorta } from './moneda.js';
 import { sectors, findCategory, findSubcategory, findGroup, matchesSub, brands, brandCategories, gestoriaServices } from './taxonomy.js';
 import { DEMO_MODE, NOVEDADES_LIMIT } from './config.js';

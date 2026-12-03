@@ -251,3 +251,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold)}
 .price-field select{flex:none;width:auto}
 #priceHint{display:block;margin-top:4px;color:#d9c08a}
 #priceHint[hidden]{display:none}
+
+/* ── Para revisar (lo que falta completar en el catálogo) ── */
+.revisar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.revisar strong{margin-right:4px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.revisar button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:var(--panel2);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.revisar button b{margin-left:4px;color:var(--gold)}
+.revisar button.active{border-color:var(--gold);background:#2a2416}
+/* ── Precio en el celular: el campo y la ayuda ocupan todo el ancho ── */
+@media(max-width:700px){
+  .row>label:has(.price-field){grid-column:1/-1}
+  #priceHint{font-size:13px;line-height:1.35}
+}
+/* "Precio (en pesos)" en una sola línea; el campo y la ayuda debajo */
+label:has(#priceUnit),label:has(#prevUnit){display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;row-gap:6px}
+label:has(#priceUnit)>:not(#priceUnit),label:has(#prevUnit)>:not(#prevUnit){flex-basis:100%}
