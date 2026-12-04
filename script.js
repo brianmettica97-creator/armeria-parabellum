@@ -1,7 +1,7 @@
 // Página de sector (Armería o Camping). El sector se toma de <body data-sector>.
-import { products, productsForSector, novedades, ofertas, usados, cotizacion } from './catalog.js?v=20261202a';
+import { products, productsForSector, novedades, ofertas, usados, cotizacion } from './catalog.js?v=20261204a';
 import { formatoPesos, fechaCorta } from './moneda.js';
-import { sectors, findCategory, findSubcategory, findGroup, matchesSub, brands, brandCategories, gestoriaServices } from './taxonomy.js';
+import { sectors, findCategory, findSubcategory, findGroup, matchesSub, brands, brandCategories, gestoriaServices } from './taxonomy.js?v=20261204a';
 import { DEMO_MODE, NOVEDADES_LIMIT } from './config.js';
 import { initSite } from './site.js';
 import { demoGestoria } from './demo-data.js';
@@ -222,6 +222,26 @@ function setCondition(value) {
   if (select) select.value = value;
 }
 
+// Orden por precio (product.price ya está en pesos aunque se haya cargado en dólares).
+// Los "Consultar precio" van siempre al final; a igual precio se respeta el orden normal.
+function byPrice(a, b, direction) {
+  const pa = Number.isFinite(a.price) ? a.price : null;
+  const pb = Number.isFinite(b.price) ? b.price : null;
+  if (pa === null || pb === null) return (pa === null) - (pb === null) || a.order - b.order;
+  return (pa - pb) * direction || a.order - b.order;
+}
+
+// Texto de la tarjeta: la descripción corta o, si no hay, la larga recortada (la ficha la muestra entera).
+const CARD_SUMMARY_MAX = 140;
+function cardSummary(product) {
+  if (product.shortDescription) return product.shortDescription;
+  const text = String(product.description || '').replace(/\s+/g, ' ').trim();
+  if (text.length <= CARD_SUMMARY_MAX) return text;
+  const cut = text.slice(0, CARD_SUMMARY_MAX + 1);
+  const space = cut.lastIndexOf(' ');
+  return (space > 0 ? cut.slice(0, space) : text.slice(0, CARD_SUMMARY_MAX)).replace(/[\s.,;:–-]+$/, '') + '…';
+}
+
 function cardHtml(product) {
   return `
     <article class="card${product.availability === 'agotado' ? ' is-soldout' : ''}">
@@ -234,7 +254,7 @@ function cardHtml(product) {
       <div class="card-info">
         <small class="maker">${escapeHtml(product.brand)}</small>
         <h3>${escapeHtml(product.name)}</h3>
-        <p>${escapeHtml(product.shortDescription || product.description)}</p>
+        <p class="card-desc">${escapeHtml(cardSummary(product))}</p>
         <small class="card-availability is-${product.availability}">${availabilityLabel(product)}</small>
         <div class="card-bottom">${priceHtml(product)}</div>
         <div class="card-actions">
@@ -278,6 +298,8 @@ function renderProducts() {
     newest: (a, b) => (b.dateAdded || '').localeCompare(a.dateAdded || '') || a.order - b.order,
     az: (a, b) => a.name.localeCompare(b.name, 'es'),
     brand: (a, b) => a.brand.localeCompare(b.brand, 'es') || a.name.localeCompare(b.name, 'es'),
+    'price-asc': (a, b) => byPrice(a, b, 1),
+    'price-desc': (a, b) => byPrice(a, b, -1),
   };
   visible.sort(sorters[state.sort] || sorters.featured);
 

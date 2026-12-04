@@ -3,8 +3,8 @@
 // fotos `productos`. Los permisos reales los controla la base (RLS): aunque
 // alguien abra esta página, sin estar en la lista de admins no puede escribir.
 import { getSupabase, supabaseConfigured } from './supabase-client.js?v=20261118a';
-import { sectors, findCategory, findSubcategory, brands, gunBrands, calibers, canonicalBrand, brandList } from './taxonomy.js?v=20261112a';
-import { COLUMNS, TEMPLATE_ROWS, analyze, decodeText, parseCsv, parseMoney } from './admin-planilla.js?v=20261118a';
+import { sectors, findCategory, findSubcategory, brands, gunBrands, calibers, canonicalBrand, brandList } from './taxonomy.js?v=20261204a';
+import { COLUMNS, TEMPLATE_ROWS, analyze, decodeText, parseCsv, parseMoney } from './admin-planilla.js?v=20261204a';
 import { ingresoVigente } from './config.js?v=20261202a';
 import { initMejoras, initVideoEditor, videoLoad, videoPhotoChanged, videoValue, renderLabels, renderStats, precioTexto, monedaValue, monedaLoad, monedaActiva } from './admin-mejoras.js?v=20261118a';
 
@@ -530,6 +530,14 @@ $('#editForm').addEventListener('submit', async event => {
   if (otro && dupAvisado !== clave) {
     dupAvisado = clave;
     setMsg(msg, `Ya hay un producto llamado “${otro.name}”. Si es otro color o variante, agregalo al nombre (por ejemplo “${values.name} Negra”) así el cliente los distingue. Si es correcto, tocá Guardar de nuevo.`, 'err');
+    return;
+  }
+  // Código interno repetido: el QR de la etiqueta y la búsqueda por código apuntarían a dos productos.
+  const codigo = (values.code || '').toLowerCase();
+  const mismoCodigo = codigo && all.find(row => row.id !== editing?.id && (row.code || '').toLowerCase() === codigo);
+  if (mismoCodigo && dupAvisado !== 'codigo:' + codigo) {
+    dupAvisado = 'codigo:' + codigo;
+    setMsg(msg, `El código “${values.code}” ya lo usa “${mismoCodigo.name}”. Cada producto debería tener su propio código (la etiqueta con QR y la búsqueda por código se confunden). Si es correcto, tocá Guardar de nuevo.`, 'err');
     return;
   }
   const next = event.submitter?.id === 'saveNextBtn' && !editing;

@@ -1,5 +1,5 @@
 import { DEMO_MODE, ingresoVigente } from './config.js?v=20261202a';
-import { findCategory, findSubcategory } from './taxonomy.js';
+import { findCategory, findSubcategory } from './taxonomy.js?v=20261204a';
 import { demoNovedades, demoOfertas, demoUsados } from './demo-data.js';
 import { supabaseConfigured, fetchProductos, fetchCotizacion } from './supabase-client.js?v=20261118a';
 import { enPesos, enDolares } from './moneda.js';

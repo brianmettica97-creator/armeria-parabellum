@@ -63,6 +63,7 @@ export const sectors = {
           { id: 'correaje', label: 'Correaje' },
           { id: 'cajas-portamuniciones', label: 'Cajas portamuniciones' },
           { id: 'limpieza', label: 'Limpieza de armas' },
+          { id: 'cargadores', label: 'Cargadores' },
           { id: 'otros', label: 'Otros accesorios' },
         ],
         // Accesos destacados: filtran por marca dentro de la categoría.

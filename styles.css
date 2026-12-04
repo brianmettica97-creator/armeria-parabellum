@@ -1559,3 +1559,9 @@ html,body{overflow-x:clip;max-width:100%}
 .price-alt{display:block;margin-top:2px;color:#b9b4a6;font:600 12px/1.25 var(--sans);letter-spacing:.02em}
 .dialog-price .price-alt{font-size:15px;margin-top:4px}
 .offer-bottom .price-alt{font-size:12px}
+/* Celular: que el botón flotante de WhatsApp no tape los links legales del pie */
+@media(max-width:560px){.footer,.gate-footer{padding-bottom:84px}}
+
+/* Tarjetas parejas: título y resumen a 3 renglones; precio y botones siempre abajo */
+.card-info h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.card-info .card-desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;flex:0 1 auto;margin-bottom:auto}
